@@ -33,6 +33,7 @@ async function playNext(guildId: string, session: Session): Promise<void> {
     if (!contentType.startsWith('audio/') && !contentType.includes('application/ogg')) throw new Error('A URL não retornou áudio.');
     const stream = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream);
     session.player.play(createAudioResource(stream));
+    return;
   } catch (error) {
     console.error('Falha ao reproduzir:', error);
     session.current = undefined;
