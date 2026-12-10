@@ -1,6 +1,7 @@
 import { AudioPlayerStatus, createAudioPlayer, createAudioResource, entersState, getVoiceConnection, joinVoiceChannel, VoiceConnectionStatus, type AudioPlayer } from '@discordjs/voice';
 import type { VoiceBasedChannel } from 'discord.js';
 import { Readable } from 'node:stream';
+import { isIP } from 'node:net';
 
 export type Track = { url: string; title: string; requestedBy: string };
 type Session = { player: AudioPlayer; tracks: Track[]; current?: Track; channelId: string; stopping: boolean };
@@ -10,7 +11,7 @@ export function validateAudioUrl(raw: string): URL {
   const url = new URL(raw);
   if (url.protocol !== 'https:' || url.username || url.password || url.port) throw new Error('Use um link HTTPS direto.');
   const allowed = (process.env.AUDIO_ALLOWED_HOSTS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  if (!allowed.includes(url.hostname.toLowerCase())) throw new Error('Este domínio não está autorizado. Configure AUDIO_ALLOWED_HOSTS.');
+  if (isIP(url.hostname) || url.hostname === 'localhost' || url.hostname.endsWith('.localhost') || !allowed.includes(url.hostname.toLowerCase())) throw new Error('Este domínio não está autorizado. Configure AUDIO_ALLOWED_HOSTS.');
   return url;
 }
 
@@ -20,6 +21,7 @@ export function queueFor(guildId: string) {
 }
 
 async function playNext(guildId: string, session: Session): Promise<void> {
+  while (!session.stopping) {
   const next = session.tracks.shift();
   if (!next) { session.current = undefined; return; }
   session.current = next;
@@ -33,7 +35,8 @@ async function playNext(guildId: string, session: Session): Promise<void> {
     session.player.play(createAudioResource(stream));
   } catch (error) {
     console.error('Falha ao reproduzir:', error);
-    await playNext(guildId, session);
+    session.current = undefined;
+  }
   }
 }
 
@@ -54,6 +57,7 @@ export async function enqueue(guildId: string, channel: VoiceBasedChannel, track
     connection.on(VoiceConnectionStatus.Destroyed, () => { captured.stopping = true; sessions.delete(guildId); });
   }
   session.tracks.push(track);
+  if (session.tracks.length > 100) { session.tracks.pop(); throw new Error('Fila cheia (máximo 100 músicas).'); }
   const position = session.tracks.length;
   if (!session.current && session.player.state.status === AudioPlayerStatus.Idle) await playNext(guildId, session);
   return position;
