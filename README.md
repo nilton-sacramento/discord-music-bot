@@ -1,6 +1,6 @@
 # Discord Music Bot 🎵
 
-Bot modular para Discord, com foco em música. **Status: fundação inicial; reprodução ainda não implementada.**
+Bot modular para Discord, com foco em música. **Status: protótipo em desenvolvimento; reprodução por URL HTTPS direta autorizada, ainda não validada em servidor Discord.**
 
 ## Requisitos
 
@@ -20,7 +20,11 @@ npm run dev
 
 No Windows PowerShell, use `Copy-Item .env.example .env` no lugar de `cp`.
 
-Comandos disponíveis: `/ping`, `/help`, `/join`, `/leave`.
+Comandos disponíveis: `/ping`, `/help`, `/join`, `/leave`, `/play`, `/queue`, `/pause`, `/resume`, `/skip`, `/stop`.
+
+Para `/play`, configure `AUDIO_ALLOWED_HOSTS` no `.env` com os domínios exatos de fontes de áudio que você controla ou tem autorização para transmitir, separados por vírgula. Exemplo: `AUDIO_ALLOWED_HOSTS=audio.exemplo.com`. URLs devem ser HTTPS diretas e responder com tipo `audio/*`. Links comuns de páginas do YouTube e Spotify **não são streams de áudio** e não funcionarão. O bot não contorna proteções de plataformas.
+
+**Atenção:** ainda é necessário testar a compilação, a reprodução real, os casos de desconexão e a hospedagem. Não configure tokens no repositório.
 
 ## Roadmap
 
